@@ -381,7 +381,7 @@ button.go:focus-visible,.pad:focus-visible{outline:3px solid var(--amber);outlin
 <script src="bike-contact.js?v=4"></script>
 <script src="practice-ai.js?v=4"></script>
 <script src="menu-music.js?v=1"></script>
-<script src="race-results.js?v=9"></script>
+<script src="race-results.js?v=10"></script>
 <script src="qualifying-colors.js?v=balanced-1"></script>
 <script src="lobby.js?v=connection-2" defer></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
@@ -399,37 +399,47 @@ window.WMCCurrentCircuit=circuitId;
 var canvas=$('gl');
 var mobileRender=window.matchMedia('(pointer:coarse)').matches;
 // Preserve road readability on phones while using simplified bike geometry.
-var renderer=new THREE.WebGLRenderer({canvas:canvas,antialias:true});
-var mobileMaxRatio=Math.min(window.devicePixelRatio||1,1.25),mobilePixelRatio=Math.min(mobileMaxRatio,1.1),mobileMinRatio=Math.min(mobileMaxRatio,1),qualityStarted=0,qualityFrames=0,qualityTime=0,qualityLastChange=0,mobileFrameAverage=0;
-renderer.setPixelRatio(mobileRender?mobilePixelRatio:Math.min(window.devicePixelRatio||1,2));
-renderer.shadowMap.enabled=!mobileRender;
-if(!mobileRender)renderer.shadowMap.autoUpdate=true; // Keep the moving bike shadow in sync each frame.
-renderer.shadowMap.type=THREE.PCFSoftShadowMap;
-var scene=new THREE.Scene();
-var HORIZON=0xbcd3e6;
-(function(){
-  var c=document.createElement('canvas');c.width=2;c.height=512;
-  var g=c.getContext('2d');var gr=g.createLinearGradient(0,0,0,512);
-  gr.addColorStop(0,'#4f86c4');gr.addColorStop(.62,'#a9c9e6');gr.addColorStop(1,'#d7e5f0');
-  g.fillStyle=gr;g.fillRect(0,0,2,512);
-  scene.background=new THREE.CanvasTexture(c);
-})();
-scene.fog=new THREE.Fog(HORIZON,260,2600);
-renderer.setClearColor(HORIZON,1);
-var camera=new THREE.PerspectiveCamera(64,1,0.3,4500);
-var hemi=new THREE.HemisphereLight(0xdfeeff,0x4c5b3a,0.85);scene.add(hemi);
-var sun=new THREE.DirectionalLight(0xfff1d6,1.05);
-sun.castShadow=!mobileRender;sun.shadow.mapSize.set(mobileRender?512:1024,mobileRender?512:1024);
-var sc=sun.shadow.camera;sc.left=-22;sc.right=22;sc.top=22;sc.bottom=-22;sc.near=1;sc.far=200;
-sun.shadow.bias=-0.0006;
-scene.add(sun);scene.add(sun.target);
-var maxAniso=mobileRender?Math.min(4,renderer.capabilities.getMaxAnisotropy()):renderer.capabilities.getMaxAnisotropy();
-
-function resize(){
-  var w=window.innerWidth,h=window.innerHeight;
-  renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix();
+var renderer=null,scene=null,camera=null;
+try{
+  renderer=new THREE.WebGLRenderer({canvas:canvas,antialias:true});
+  renderer.setPixelRatio(mobileRender?mobilePixelRatio:Math.min(window.devicePixelRatio||1,2));
+  renderer.shadowMap.enabled=!mobileRender;
+  if(!mobileRender)renderer.shadowMap.autoUpdate=true;
+  renderer.shadowMap.type=THREE.PCFSoftShadowMap;
+  var scene=new THREE.Scene();
+  var HORIZON=0xbcd3e6;
+  (function(){
+    var c=document.createElement('canvas');c.width=2;c.height=512;
+    var g=c.getContext('2d');var gr=g.createLinearGradient(0,0,0,512);
+    gr.addColorStop(0,'#4f86c4');gr.addColorStop(.62,'#a9c9e6');gr.addColorStop(1,'#d7e5f0');
+    g.fillStyle=gr;g.fillRect(0,0,2,512);
+    scene.background=new THREE.CanvasTexture(c);
+  })();
+  scene.fog=new THREE.Fog(HORIZON,260,2600);
+  renderer.setClearColor(HORIZON,1);
+}catch(e){
+  console.error('WMC WebGL init failed:',e);
+  canvas.style.background='#0c0e11';
+  var ctx=canvas.getContext('2d');
+  if(ctx){ctx.fillStyle='#0c0e11';ctx.fillRect(0,0,canvas.width,canvas.height);ctx.fillStyle='#fff';ctx.font='20px sans-serif';ctx.textAlign='center';ctx.fillText('WebGL unavailable — '+String(e.message||e),canvas.width/2,canvas.height/2);}
 }
-window.addEventListener('resize',resize);resize();
+var mobileMaxRatio=Math.min(window.devicePixelRatio||1,1.25),mobilePixelRatio=Math.min(mobileMaxRatio,1.1),mobileMinRatio=Math.min(mobileMaxRatio,1),qualityStarted=0,qualityFrames=0,qualityTime=0,qualityLastChange=0,mobileFrameAverage=0;
+if(renderer){
+  var camera=new THREE.PerspectiveCamera(64,1,0.3,4500);
+  var hemi=new THREE.HemisphereLight(0xdfeeff,0x4c5b3a,0.85);scene.add(hemi);
+  var sun=new THREE.DirectionalLight(0xfff1d6,1.05);
+  sun.castShadow=!mobileRender;sun.shadow.mapSize.set(mobileRender?512:1024,mobileRender?512:1024);
+  var sc=sun.shadow.camera;sc.left=-22;sc.right=22;sc.top=22;sc.bottom=-22;sc.near=1;sc.far=200;
+  sun.shadow.bias=-0.0006;
+  scene.add(sun);scene.add(sun.target);
+  var maxAniso=mobileRender?Math.min(4,renderer.capabilities.getMaxAnisotropy()):renderer.capabilities.getMaxAnisotropy();
+
+  function resize(){
+    var w=window.innerWidth,h=window.innerHeight;
+    renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix();
+  }
+  window.addEventListener('resize',resize);resize();
+}
 
 /* ---------- procedural textures ---------- */
 function mkCanvas(w,h){var c=document.createElement('canvas');c.width=w;c.height=h;return c}
@@ -1337,6 +1347,7 @@ function multiplayerCorrection(dx,dz,heading,angleError,dt,motion,speed,contact,
   return {x:cx,z:cz,heading:Math.max(-1.5*dt,Math.min(1.5*dt,angleError*f))};
 }
 function frame(now){
+  if(!renderer){requestAnimationFrame(frame);return}
   if(resultsSequence)resultsSequence.tick(now);
   // The full-screen summary replaces the race view. Don't render or update the
   // hidden track and rider batches behind its WebGL canvas every frame.
@@ -1430,7 +1441,7 @@ function frame(now){
   drawRiderTags(now);
   if(practiceAI&&!multiplayer&&now-practiceTowerAt>=250){practiceTowerAt=now;var pm=practiceVisualMatch();if(mode==='race')renderRaceRoster(pm);else renderQualRoster(pm)}
   updateDesktopSessionQuality(now,frameMs);
-  renderer.render(scene,camera);
+  if(renderer)renderer.render(scene,camera);
 
   requestAnimationFrame(frame);
 }
