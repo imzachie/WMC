@@ -406,7 +406,7 @@ try{
   renderer.shadowMap.enabled=!mobileRender;
   if(!mobileRender)renderer.shadowMap.autoUpdate=true;
   renderer.shadowMap.type=THREE.PCFSoftShadowMap;
-  var scene=new THREE.Scene();
+  scene=new THREE.Scene();
   var HORIZON=0xbcd3e6;
   (function(){
     var c=document.createElement('canvas');c.width=2;c.height=512;
@@ -423,17 +423,16 @@ try{
   var ctx=canvas.getContext('2d');
   if(ctx){ctx.fillStyle='#0c0e11';ctx.fillRect(0,0,canvas.width,canvas.height);ctx.fillStyle='#fff';ctx.font='20px sans-serif';ctx.textAlign='center';ctx.fillText('WebGL unavailable — '+String(e.message||e),canvas.width/2,canvas.height/2);}
 }
-var mobileMaxRatio=Math.min(window.devicePixelRatio||1,1.25),mobilePixelRatio=Math.min(mobileMaxRatio,1.1),mobileMinRatio=Math.min(mobileMaxRatio,1),qualityStarted=0,qualityFrames=0,qualityTime=0,qualityLastChange=0,mobileFrameAverage=0;
+var mobileMaxRatio=Math.min(window.devicePixelRatio||1,1.25),mobilePixelRatio=Math.min(mobileMaxRatio,1.1),mobileMinRatio=Math.min(mobileMaxRatio,1),qualityStarted=0,qualityFrames=0,qualityTime=0,qualityLastChange=0,mobileFrameAverage=0,maxAniso=1;
 if(renderer){
-  var camera=new THREE.PerspectiveCamera(64,1,0.3,4500);
+  camera=new THREE.PerspectiveCamera(64,1,0.3,4500);
   var hemi=new THREE.HemisphereLight(0xdfeeff,0x4c5b3a,0.85);scene.add(hemi);
   var sun=new THREE.DirectionalLight(0xfff1d6,1.05);
   sun.castShadow=!mobileRender;sun.shadow.mapSize.set(mobileRender?512:1024,mobileRender?512:1024);
   var sc=sun.shadow.camera;sc.left=-22;sc.right=22;sc.top=22;sc.bottom=-22;sc.near=1;sc.far=200;
   sun.shadow.bias=-0.0006;
   scene.add(sun);scene.add(sun.target);
-  var maxAniso=mobileRender?Math.min(4,renderer.capabilities.getMaxAnisotropy()):renderer.capabilities.getMaxAnisotropy();
-
+  maxAniso=mobileRender?Math.min(4,renderer.capabilities.getMaxAnisotropy()):renderer.capabilities.getMaxAnisotropy();
   function resize(){
     var w=window.innerWidth,h=window.innerHeight;
     renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix();
