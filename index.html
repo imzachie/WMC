@@ -381,7 +381,7 @@ button.go:focus-visible,.pad:focus-visible{outline:3px solid var(--amber);outlin
 <script src="bike-contact.js?v=4"></script>
 <script src="practice-ai.js?v=4"></script>
 <script src="menu-music.js?v=1"></script>
-<script src="race-results.js?v=10"></script>
+<script src="race-results.js?v=11"></script>
 <script src="qualifying-colors.js?v=balanced-1"></script>
 <script src="lobby.js?v=connection-2" defer></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
@@ -394,6 +394,16 @@ var $=function(id){return document.getElementById(id)};
 var circuits=window.WMCCircuits||{sepang:{name:'PETRONAS SEPANG INTERNATIONAL CIRCUIT',hashtag:'#MalaysianGP'}};
 var circuitId='sepang';try{var savedCircuit=sessionStorage.getItem('wmc-circuit');if(savedCircuit&&Object.prototype.hasOwnProperty.call(circuits,savedCircuit))circuitId=savedCircuit}catch(e){}
 window.WMCCurrentCircuit=circuitId;
+
+// Global error handler so a crash anywhere doesn't leave a silent black screen.
+window.onerror=function(message,source,lineno,colno,error){
+  console.error('WMC UNHANDLED ERROR:',message,'at',source,':'+lineno+':'+colno);
+  if(canvas&&canvas.getContext){
+    var ctx=canvas.getContext('2d');
+    if(ctx){ctx.fillStyle='#0c0e11';ctx.fillRect(0,0,canvas.width,canvas.height);ctx.fillStyle='#fff';ctx.font='18px sans-serif';ctx.textAlign='center';ctx.fillText('WMC error: '+String(message),canvas.width/2,canvas.height/2);ctx.fillText('Check console (F12) for details',canvas.width/2,canvas.height/2+24);}
+  }
+  return true;
+};
 
 /* ---------- renderer / scene ---------- */
 var canvas=$('gl');
@@ -439,6 +449,20 @@ if(renderer){
   }
   window.addEventListener('resize',resize);resize();
 }
+
+if(!renderer){
+  /* WebGL unavailable: stop Three.js scene/track initialization */
+  var tex=function(){return null};
+  var ribbon=function(){};
+}
+
+var groundMesh=null;
+function addGroundIfReady(){
+  if(!renderer)return;
+  groundMesh=new THREE.Mesh(new THREE.PlaneGeometry(7000,7000),new THREE.MeshLambertMaterial({map:grassTex}));
+  groundMesh.rotation.x=-Math.PI/2;groundMesh.position.y=-0.05;groundMesh.receiveShadow=!mobileRender;scene.add(groundMesh);
+}
+addGroundIfReady();
 
 /* ---------- procedural textures ---------- */
 function mkCanvas(w,h){var c=document.createElement('canvas');c.width=w;c.height=h;return c}
@@ -529,13 +553,15 @@ function ribbon(latA,latB,vScale,y,map,recv){
     var mesh=new THREE.Mesh(geometry,material);mesh.receiveShadow=!mobileRender;mesh.userData.trackRibbon=true;scene.add(mesh);
   }
 }
-var ground=new THREE.Mesh(new THREE.PlaneGeometry(7000,7000),new THREE.MeshLambertMaterial({map:grassTex}));
-ground.rotation.x=-Math.PI/2;ground.position.y=-0.05;ground.receiveShadow=!mobileRender;scene.add(ground);
-ribbon(function(i){return -roadHalfWidth(i)},roadHalfWidth,16,0.04,asphaltTex);
-ribbon(roadHalfWidth,kerbEdge,6,0.05,kerbTex);
-ribbon(function(i){return -kerbEdge(i)},function(i){return -roadHalfWidth(i)},6,0.05,kerbTex);
-ribbon(kerbEdge,wallEdge,10,0.02,gravelTex);
-ribbon(function(i){return -wallEdge(i)},function(i){return -kerbEdge(i)},10,0.02,gravelTex);
+if(renderer){
+  var ground=new THREE.Mesh(new THREE.PlaneGeometry(7000,7000),new THREE.MeshLambertMaterial({map:grassTex}));
+  ground.rotation.x=-Math.PI/2;ground.position.y=-0.05;ground.receiveShadow=!mobileRender;scene.add(ground);
+  ribbon(function(i){return -roadHalfWidth(i)},roadHalfWidth,16,0.04,asphaltTex);
+  ribbon(roadHalfWidth,kerbEdge,6,0.05,kerbTex);
+  ribbon(function(i){return -kerbEdge(i)},function(i){return -roadHalfWidth(i)},6,0.05,kerbTex);
+  ribbon(kerbEdge,wallEdge,10,0.02,gravelTex);
+  ribbon(function(i){return -wallEdge(i)},function(i){return -kerbEdge(i)},10,0.02,gravelTex);
+}
 
 /* barriers */
 (function(){
@@ -1494,7 +1520,7 @@ function clearOpponentBatches(){
 function ensureOpponentBatch(){
   // Swap the fallback only after both real assets are ready. No per-rider clones.
   if(mobileBikeParts&&mobileBikeParts.length&&mobileRiderParts&&mobileRiderParts.length&&!mobileDetailBatches){
-    if(opponentBatch){scene.remove(opponentBatch);opponentBatch.dispose()}
+    if(opponentBatch&&scene){scene.remove(opponentBatch);opponentBatch.dispose()}
     mobileDetailBatches=mobileBikeParts.concat(mobileRiderParts).map(function(part){
       var mesh=new THREE.InstancedMesh(part.geometry,part.material,15);mesh.frustumCulled=false;mesh.castShadow=false;mesh.userData.opponentBatch=true;mesh.count=0;mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);scene.add(mesh);return {mesh:mesh,matrix:part.matrix};
     });opponentBatch=mobileDetailBatches[0].mesh;
@@ -1717,7 +1743,7 @@ function startMultiplayerPhase(match,remaining){
   var target=match.phase;
   if(mpPhase===target)return;
   clearOpponentBatches();lastTowerUpdate=-Infinity;Array.prototype.forEach.call($('raceRoster').children,function(row){row._gapTrend=null;var gap=row.querySelector('.race-gap');if(gap)gap.hidden=true});clearSharedQual();predictionReady=false;lastContactSeq=null;lastResetSeq=null;contactCorrectionUntil=0;ownSmoother.clear();opponentSmoothers={};authoritativeTarget=null;mpPhase=target;mpDone=false;clearTimeout(qualFinishTimer);clearTimeout(raceFinishTimer);clearTimeout(mpResultsTimer);mpResultsTimer=0;Array.prototype.slice.call($('qualRoster').children).forEach(function(el){if(el.id!=='qualOwnRow')el.remove()});$('qualOwnRow').style.order='';delete $('qualOwnRow').dataset.riderId;delete $('qualOwnRow').dataset.previousOrder;$('sessionEnd').hidden=true;
-  Object.keys(mpOpponentMeshes).forEach(function(id){scene.remove(mpOpponentMeshes[id]);delete mpOpponentMeshes[id]});
+Object.keys(mpOpponentMeshes).forEach(function(id){if(scene)scene.remove(mpOpponentMeshes[id]);delete mpOpponentMeshes[id]});
   if(target==='qualifying'&&qualCountdownCue!==-1)playMatchCue('go');
   lastCountdownCue=-1;state='menu';begin(target==='qualifying'?'qualifying':'race');$('pauseButton').hidden=false;$('matchIntro').hidden=true;
   if(target==='race'){
