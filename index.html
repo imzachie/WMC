@@ -415,6 +415,7 @@ var HORIZON=0xbcd3e6;
   scene.background=new THREE.CanvasTexture(c);
 })();
 scene.fog=new THREE.Fog(HORIZON,260,2600);
+renderer.setClearColor(HORIZON,1);
 var camera=new THREE.PerspectiveCamera(64,1,0.3,4500);
 var hemi=new THREE.HemisphereLight(0xdfeeff,0x4c5b3a,0.85);scene.add(hemi);
 var sun=new THREE.DirectionalLight(0xfff1d6,1.05);
