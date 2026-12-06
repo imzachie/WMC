@@ -1078,10 +1078,11 @@ function returnToMenu(){
   clearInputs();$('pauseOverlay').hidden=true;$('sessionEnd').hidden=true;$('hud').hidden=true;$('touch').hidden=true;$('menu').hidden=false;
   $('modeOverlay').hidden=true;$('menu').inert=false;$('multiplayerNotice').hidden=true;startBtn.hidden=false;state='menu';gridSpot(N-9);
 }
-$('pauseButton').addEventListener('click',togglePause);
-$('resumeButton').addEventListener('click',togglePause);
-$('quitButton').addEventListener('click',returnToMenu);
-$('returnMenu').addEventListener('click',returnToMenu);$('winnerMenu').addEventListener('click',returnToMenu);
+$('pauseButton')&&$('pauseButton').addEventListener('click',togglePause);
+$('resumeButton')&&$('resumeButton').addEventListener('click',togglePause);
+$('quitButton')&&$('quitButton').addEventListener('click',returnToMenu);
+$('returnMenu')&&$('returnMenu').addEventListener('click',returnToMenu);
+$('winnerMenu')&&$('winnerMenu').addEventListener('click',returnToMenu);
 function renderQualSectors(progress){
   var bars=$('qualSectors').querySelectorAll('i');
   Array.prototype.forEach.call(bars,function(el,i){el.className=qualSectorColors[i]||''});
