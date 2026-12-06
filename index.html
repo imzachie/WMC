@@ -381,7 +381,7 @@ button.go:focus-visible,.pad:focus-visible{outline:3px solid var(--amber);outlin
 <script src="bike-contact.js?v=4"></script>
 <script src="practice-ai.js?v=4"></script>
 <script src="menu-music.js?v=1"></script>
-<script src="race-results.js?v=11"></script>
+<script src="race-results.js?v=12"></script>
 <script src="qualifying-colors.js?v=balanced-1"></script>
 <script src="lobby.js?v=connection-2" defer></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
@@ -1078,10 +1078,11 @@ function returnToMenu(){
   clearInputs();$('pauseOverlay').hidden=true;$('sessionEnd').hidden=true;$('hud').hidden=true;$('touch').hidden=true;$('menu').hidden=false;
   $('modeOverlay').hidden=true;$('menu').inert=false;$('multiplayerNotice').hidden=true;startBtn.hidden=false;state='menu';gridSpot(N-9);
 }
-$('pauseButton').addEventListener('click',togglePause);
-$('resumeButton').addEventListener('click',togglePause);
-$('quitButton').addEventListener('click',returnToMenu);
-$('returnMenu').addEventListener('click',returnToMenu);$('winnerMenu').addEventListener('click',returnToMenu);
+$('pauseButton')&&$('pauseButton').addEventListener('click',togglePause);
+$('resumeButton')&&$('resumeButton').addEventListener('click',togglePause);
+$('quitButton')&&$('quitButton').addEventListener('click',returnToMenu);
+$('returnMenu')&&$('returnMenu').addEventListener('click',returnToMenu);
+$('winnerMenu')&&$('winnerMenu').addEventListener('click',returnToMenu);
 function renderQualSectors(progress){
   var bars=$('qualSectors').querySelectorAll('i');
   Array.prototype.forEach.call(bars,function(el,i){el.className=qualSectorColors[i]||''});
